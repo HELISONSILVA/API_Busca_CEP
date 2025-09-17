@@ -1,0 +1,39 @@
+# [FUNÇÃO] Sobe as duas APIs, cria/persiste bancos SQLite e define rede/ambiente.
+services:
+  api-secundaria:
+    build: ./api-secundaria-distancia
+    container_name: api-secundaria
+    ports:
+      - "8001:8001"
+    volumes:
+      # [FUNÇÃO] Persiste o DB da Secundária no host (./api-secundaria-distancia/data)
+      - ./api-secundaria-distancia/data:/app/data
+    environment:
+      # [FUNÇÃO] Config do DB da Secundária (opcionais: já possuem default no código)
+      DB_DIR: /app/data
+      DB_FILE: coords.db
+    networks:
+      - mvpnet
+
+  api-principal:
+    build: ./api-principal-viacep
+    container_name: api-principal
+    ports:
+      - "8000:8000"
+    environment:
+      # [FUNÇÃO] URL da Secundária para a rota /distancia
+      SECUNDARIA_BASE: "http://api-secundaria:8001"
+      # [FUNÇÃO] Config do DB da Principal (opcionais)
+      DB_DIR: /app/data
+      DB_FILE: data.db
+    depends_on:
+      - api-secundaria
+    volumes:
+      # [FUNÇÃO] Persiste o DB da Principal no host (./api-principal-viacep/data)
+      - ./api-principal-viacep/data:/app/data
+    networks:
+      - mvpnet
+
+networks:
+  mvpnet:
+    driver: bridge
